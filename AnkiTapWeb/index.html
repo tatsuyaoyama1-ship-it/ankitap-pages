@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>AnkiTap Web</title>
   <link rel="stylesheet" href="style.css?v=20261120-first-text">
+  <link rel="stylesheet" href="essay.css?v=1">
   <script>
     window.MathJax = {
       tex: {
@@ -17,6 +18,7 @@
   </script>
   <script defer src="MathJax/tex-svg.js"></script>
   <script defer src="app.js?v=20261120-first-text-v2"></script>
+  <script defer src="essay.js?v=1"></script>
 </head>
 <body>
   <main class="app-shell">
@@ -41,11 +43,61 @@
           <strong>過去問モード</strong>
           <span>denken_questions.tsv の問題を段階表示</span>
         </button>
+        <button class="mode-card" id="essayModeButton" type="button">
+          <strong>電験2種・論説暗記</strong>
+          <span>二次試験の論説を日英で練習</span>
+        </button>
         <button class="mode-card" id="printReviewModeButton" type="button">
           <strong>印刷レビュー</strong>
           <span>過去問データをA4確認用に一覧表示</span>
         </button>
       </div>
+    </section>
+
+    <section class="essay-view hidden" id="essayView" aria-label="電験2種・論説暗記">
+      <div class="essay-settings">
+        <div class="essay-setting-row">
+          <fieldset class="essay-mode-switch"><legend>進行</legend>
+            <label><input type="radio" name="essayMode" value="manual" checked>手動</label>
+            <label><input type="radio" name="essayMode" value="auto">自動</label>
+          </fieldset>
+          <label>問題言語<select id="essayQuestionLang"><option value="ja">日本語</option><option value="en">English</option></select></label>
+          <label>解答言語<select id="essayAnswerLang"><option value="ja">日本語</option><option value="en">English</option></select></label>
+        </div>
+        <div class="essay-setting-row">
+          <label>科目<select id="essaySubject"><option value="">すべて</option><option value="denryoku_kanri">電力・管理</option><option value="kikai_seigyo">機械・制御</option></select></label>
+          <label>分野<select id="essayCategory"><option value="">すべて</option></select></label>
+          <label>出題順<select id="essayOrder"><option value="registered">登録順</option><option value="random">ランダム</option></select></label>
+          <label class="essay-check"><input id="essayFavoriteOnly" type="checkbox">お気に入りのみ</label>
+        </div>
+        <div class="essay-auto-settings hidden" id="essayAutoSettings">
+          <label>問題 <input id="essayQuestionSeconds" type="number" min="1" max="60" step="1" value="5"> 秒</label>
+          <label>解答 <input id="essayAnswerSeconds" type="number" min="1" max="60" step="1" value="5"> 秒</label>
+          <label class="essay-check"><input id="essayRepeat" type="checkbox">繰り返す</label>
+          <div class="essay-auto-actions">
+            <button id="essayStart" type="button">開始</button>
+            <button id="essayPause" type="button" disabled>一時停止</button>
+            <button id="essayResume" type="button" disabled>再開</button>
+            <button id="essayStop" type="button" disabled>停止</button>
+            <button id="essaySkip" type="button">次へ</button>
+          </div>
+          <output id="essayCountdown" aria-live="off"></output>
+        </div>
+      </div>
+      <div class="essay-study-header">
+        <strong id="essayCounter">0 / 0</strong>
+        <span id="essayCardMeta"></span>
+        <button class="essay-favorite" id="essayFavorite" type="button" aria-label="お気に入りに登録" aria-pressed="false" title="お気に入り">☆</button>
+      </div>
+      <p class="essay-warning hidden" id="essayWarning" role="status"></p>
+      <div class="essay-tap-area" id="essayTapArea" role="button" tabindex="0" aria-label="解答を表示または次の問題へ進む">
+        <section class="essay-content"><h2>問題</h2><div class="essay-text math" id="essayQuestion"></div></section>
+        <section class="essay-content hidden" id="essayAnswerSection"><h2>解答</h2><div class="essay-text math" id="essayAnswer"></div></section>
+      </div>
+      <nav class="nav-buttons essay-navigation">
+        <button id="essayPrevious" type="button">前へ</button>
+        <button id="essayNext" type="button">次へ</button>
+      </nav>
     </section>
 
     <section class="formula-view-tools hidden" id="formulaViewTools" aria-label="公式・論説暗記の表示設定">

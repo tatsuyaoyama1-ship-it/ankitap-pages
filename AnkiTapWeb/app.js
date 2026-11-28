@@ -576,6 +576,7 @@ function hideFormulaListInterface() {
 }
 
 function showModeSelection() {
+  window.essayModeController?.leave();
   state.mode = null;
   state.selectedCategory = null;
   state.cards = [];
@@ -608,6 +609,7 @@ function showModeSelection() {
   elements.studyView.classList.add("hidden");
   elements.pastStudyView.classList.add("hidden");
   elements.printReviewView.classList.add("hidden");
+  document.querySelector("#essayView").classList.add("hidden");
   elements.emptyView.classList.add("hidden");
   elements.backToCategories.classList.add("hidden");
   elements.shuffleButton.disabled = true;
@@ -2943,6 +2945,10 @@ function shuffleCards() {
 }
 
 function handleBack() {
+  if (state.mode === "essay") {
+    showModeSelection();
+    return;
+  }
   if (state.mode === "formula" && state.selectedCategory) {
     showCategories();
     return;
