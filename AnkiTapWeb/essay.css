@@ -124,6 +124,7 @@
 
 .essay-study-header {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 10px;
   min-width: 0;
@@ -135,6 +136,16 @@
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
   color: #17202a;
+}
+
+.essay-phase {
+  flex: none;
+  padding-left: 9px;
+  border-left: 1px solid #b7c6d0;
+  color: #176b58;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
 }
 
 #essayCardMeta {
@@ -190,6 +201,10 @@
   font-size: 16px;
   color: #176b58;
 }
+
+#essayShortSection { border-left: 3px solid #2c8a72; }
+#essayDetailSection { border-left: 3px solid #3974a9; }
+#essayDetailSection h2 { color: #25618d; }
 
 .essay-text {
   min-width: 0;
@@ -256,7 +271,9 @@
   }
 
   #essayCounter { color: #f3f6fa; }
+  .essay-phase { border-left-color: #526275; color: #8bd7bf; }
   .essay-content h2 { color: #8bd7bf; }
+  #essayDetailSection h2 { color: #9ac7ed; }
   #essayCountdown { color: #8bd7bf; }
   .essay-warning { background: #39291d; color: #ffcf9a; }
 }

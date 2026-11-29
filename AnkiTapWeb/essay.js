@@ -5,11 +5,12 @@
   const defaults = {
     mode: "manual", questionLang: "ja", answerLang: "ja",
     subject: "", category: "", order: "registered", favoriteOnly: false,
-    questionSeconds: 5, answerSeconds: 5, repeat: false
+    answerStyle: "detail", questionSeconds: 5, shortSeconds: 5,
+    detailSeconds: 10, repeat: false
   };
   const el = {};
   const study = {
-    cards: [], queue: [], index: 0, shown: new Set(), favorites: new Set(),
+    cards: [], queue: [], index: 0, phases: new Map(), favorites: new Set(),
     settings: { ...defaults }, active: false, running: false, paused: false,
     remainingMs: 0, deadline: 0, interval: null, loadId: 0, message: ""
   };
@@ -55,6 +56,24 @@
   }
 
   function current() { return study.queue[study.index]; }
+
+  function phase() { return study.phases.get(current()?.id) || "question"; }
+
+  function firstAnswerPhase() { return study.settings.answerStyle === "detail" ? "detail" : "short"; }
+
+  function nextPhase() {
+    if (phase() === "question") return firstAnswerPhase();
+    if (phase() === "short" && study.settings.answerStyle === "step") return "detail";
+    return null;
+  }
+
+  function showNextPhase() {
+    const next = nextPhase();
+    if (!next || !current()) return false;
+    study.phases.set(current().id, next);
+    render();
+    return true;
+  }
 
   function populateCategories() {
     const categories = [...new Set(study.cards.filter(card => !study.settings.subject || card.subject === study.settings.subject).map(card => card.category))].sort((a, b) => a.localeCompare(b, "ja"));
@@ -125,10 +144,23 @@
     return card[`${field}_ja`] || "データ未入力";
   }
 
+  function localizedShort(card) {
+    const lang = study.settings.answerLang;
+    const requested = card[`answer_${lang}_short`];
+    if (requested) return requested;
+    if (lang === "en" && card.answer_ja_short) {
+      study.message = `${card.id}: 英語の要点解答がありません。日本語を表示しています。`;
+      return card.answer_ja_short;
+    }
+    return "要点解答未登録";
+  }
+
   function render() {
     if (!study.active) return;
     const card = current();
     el.counter.textContent = `${card ? study.index + 1 : 0} / ${study.queue.length}`;
+    const currentPhase = phase();
+    el.phase.textContent = { question: "問題表示中", short: "要点表示中", detail: "詳細表示中" }[currentPhase];
     el.autoSettings.classList.toggle("hidden", study.settings.mode !== "auto");
     el.tapArea.classList.toggle("essay-auto-active", study.settings.mode === "auto");
     el.previous.disabled = !card || study.index === 0;
@@ -142,14 +174,19 @@
     study.message = "";
     if (card) {
       renderText(el.question, localized(card, "question", study.settings.questionLang));
-      const visible = study.shown.has(card.id);
-      el.answerSection.classList.toggle("hidden", !visible);
-      if (visible) renderText(el.answer, localized(card, "answer", study.settings.answerLang));
-      else el.answer.replaceChildren();
-      el.tapArea.setAttribute("aria-label", visible ? "次の問題へ進む" : "解答を表示");
+      const showShort = currentPhase === "short" || (currentPhase === "detail" && study.settings.answerStyle === "step");
+      const showDetail = currentPhase === "detail";
+      el.shortSection.classList.toggle("hidden", !showShort);
+      el.detailSection.classList.toggle("hidden", !showDetail);
+      if (showShort) renderText(el.shortAnswer, localizedShort(card));
+      else el.shortAnswer.replaceChildren();
+      if (showDetail) renderText(el.detailAnswer, localized(card, "answer", study.settings.answerLang));
+      else el.detailAnswer.replaceChildren();
+      el.tapArea.setAttribute("aria-label", nextPhase() ? (currentPhase === "question" ? "解答を表示" : "詳細解答を表示") : "次の問題へ進む");
     } else {
       el.question.textContent = study.cards.length ? "条件に合う問題がありません。" : "論説問題のデータがありません。";
-      el.answerSection.classList.add("hidden");
+      el.shortSection.classList.add("hidden");
+      el.detailSection.classList.add("hidden");
     }
     el.warning.textContent = study.message;
     el.warning.classList.toggle("hidden", !study.message);
@@ -176,15 +213,17 @@
     renderTimerControls();
   }
 
-  function duration() { return (study.shown.has(current().id) ? study.settings.answerSeconds : study.settings.questionSeconds) * 1000; }
+  function duration() {
+    const seconds = { question: study.settings.questionSeconds, short: study.settings.shortSeconds,
+      detail: study.settings.detailSeconds }[phase()];
+    return seconds * 1000;
+  }
 
   function tick() {
     if (!study.running || study.paused || !current()) return;
     study.remainingMs = Math.max(0, study.deadline - performance.now());
     if (study.remainingMs === 0) {
-      if (!study.shown.has(current().id)) {
-        study.shown.add(current().id);
-        render();
+      if (showNextPhase()) {
         study.remainingMs = duration();
         study.deadline = performance.now() + study.remainingMs;
       } else if (!move(1, true)) {
@@ -230,13 +269,14 @@
     if (next >= study.queue.length) {
       if (!study.settings.repeat) return false;
       study.index = 0;
-      study.shown.clear();
+      study.phases.clear();
     } else {
       study.index = next;
-      if (fresh) study.shown.delete(current().id);
+      if (fresh) study.phases.delete(current().id);
     }
     el.question.scrollTop = 0;
-    el.answer.scrollTop = 0;
+    el.shortAnswer.scrollTop = 0;
+    el.detailAnswer.scrollTop = 0;
     render();
     return true;
   }
@@ -251,10 +291,7 @@
 
   function tap() {
     if (study.settings.mode !== "manual" || !current()) return;
-    if (!study.shown.has(current().id)) {
-      study.shown.add(current().id);
-      render();
-    } else move(1);
+    if (!showNextPhase()) move(1);
   }
 
   function settingChanged(event) {
@@ -265,11 +302,17 @@
     study.settings[key] = key.endsWith("Seconds") ? clampSeconds(value) : value;
     if (key.endsWith("Seconds")) target.value = study.settings[key];
     if (key === "mode") stop();
+    if (key === "answerStyle" && current()) {
+      const visible = phase();
+      if (visible !== "question") {
+        study.phases.set(current().id, visible === "detail" && value === "step" ? "detail" : firstAnswerPhase());
+      }
+    }
     if (["subject", "category", "order", "favoriteOnly"].includes(key)) {
       stop();
       if (key === "subject") populateCategories();
       rebuildQueue();
-    } else if (key.endsWith("Seconds") && study.running) {
+    } else if ((key.endsWith("Seconds") || key === "answerStyle") && study.running) {
       study.remainingMs = duration();
       if (!study.paused) study.deadline = performance.now() + study.remainingMs;
     }
@@ -293,14 +336,15 @@
     elements.shuffleButton.disabled = true;
     el.counter.textContent = "0 / 0";
     el.meta.textContent = "";
-    el.answerSection.classList.add("hidden");
+    el.shortSection.classList.add("hidden");
+    el.detailSection.classList.add("hidden");
     el.question.textContent = "読み込み中…";
     renderTimerControls();
     try {
       const text = await fetchTextFromUrls([DATA_URL], "denken2_essay_cards.tsv");
       if (loadId !== study.loadId || !study.active) return;
       study.cards = parseCards(text);
-      study.shown.clear();
+      study.phases.clear();
       populateCategories();
       rebuildQueue();
     } catch (error) {
@@ -319,21 +363,26 @@
 
   document.addEventListener("DOMContentLoaded", () => {
     for (const [name, id] of Object.entries({
-      view: "essayView", question: "essayQuestion", answer: "essayAnswer", answerSection: "essayAnswerSection",
-      tapArea: "essayTapArea", counter: "essayCounter", meta: "essayCardMeta", warning: "essayWarning",
+      view: "essayView", question: "essayQuestion", shortAnswer: "essayShortAnswer",
+      detailAnswer: "essayDetailAnswer", shortSection: "essayShortSection", detailSection: "essayDetailSection",
+      tapArea: "essayTapArea", counter: "essayCounter", phase: "essayPhase", meta: "essayCardMeta", warning: "essayWarning",
       favorite: "essayFavorite", category: "essayCategory", previous: "essayPrevious", next: "essayNext",
       autoSettings: "essayAutoSettings", start: "essayStart", pause: "essayPause", resume: "essayResume",
       stop: "essayStop", skip: "essaySkip", countdown: "essayCountdown"
     })) el[name] = document.getElementById(id);
-    study.settings = { ...defaults, ...readJSON(SETTINGS_KEY, {}) };
+    const saved = readJSON(SETTINGS_KEY, {});
+    study.settings = { ...defaults, ...saved };
+    study.settings.detailSeconds = clampSeconds(saved.detailSeconds ?? saved.answerSeconds ?? defaults.detailSeconds);
     study.settings.questionSeconds = clampSeconds(study.settings.questionSeconds);
-    study.settings.answerSeconds = clampSeconds(study.settings.answerSeconds);
+    study.settings.shortSeconds = clampSeconds(study.settings.shortSeconds);
+    delete study.settings.answerSeconds;
     const favoriteValues = readJSON(FAVORITES_KEY, []);
     study.favorites = new Set(Array.isArray(favoriteValues) ? favoriteValues.filter(value => typeof value === "string") : []);
     for (const [id, key] of Object.entries({
       essayQuestionLang: "questionLang", essayAnswerLang: "answerLang", essaySubject: "subject",
       essayCategory: "category", essayOrder: "order", essayFavoriteOnly: "favoriteOnly",
-      essayQuestionSeconds: "questionSeconds", essayAnswerSeconds: "answerSeconds", essayRepeat: "repeat"
+      essayAnswerStyle: "answerStyle", essayQuestionSeconds: "questionSeconds",
+      essayShortSeconds: "shortSeconds", essayDetailSeconds: "detailSeconds", essayRepeat: "repeat"
     })) {
       const input = document.getElementById(id);
       input.dataset.setting = key;

@@ -1,9 +1,33 @@
-id	subject	category	question_ja	answer_ja	question_en	answer_en	tags	source	enabled
-sample_power_grounding	denryoku_kanri	接地方式	直接接地方式の目的と、地絡時の特徴を説明せよ。	直接接地方式では、変圧器の中性点を大地に直接接続する。地絡時の健全相の対地電圧上昇を抑えやすい一方、地絡電流は大きくなるため、保護装置による速やかな事故除去が必要である。	Explain the purpose of solid grounding and its behavior during a ground fault.	In solid grounding, the transformer neutral is connected directly to earth. This limits the rise in the healthy phases' phase-to-ground voltages during a ground fault. However, the ground-fault current can be large, so protective devices must clear the fault promptly.	接地|地絡	オリジナル例題	1
-sample_power_reactor	denryoku_kanri	接地方式	消弧リアクトル接地方式の原理を説明せよ。	中性点をリアクトルを介して接地し、リアクトル電流で系統の対地静電容量による地絡電流を補償する。補償により地絡点の電流を小さくし、アークの消弧を助ける。	Explain the operating principle of Petersen-coil grounding.	A reactor connects the neutral to earth. Its inductive current compensates the ground-fault current caused by the system's phase-to-ground capacitance. Reducing the current at the fault point helps extinguish the arc.	接地|消弧リアクトル	オリジナル例題	1
-sample_power_lfc	denryoku_kanri	需給・周波数	負荷周波数制御（LFC）の役割を説明せよ。	負荷周波数制御は、需給不均衡に伴う周波数偏差や連系線潮流偏差を検出し、発電機出力を調整する。短周期の需要変動を吸収し、系統周波数と連系線潮流を目標値に近づける。	Describe the role of load frequency control (LFC).	LFC detects frequency deviations and tie-line power-flow deviations caused by a generation-load imbalance, then adjusts generator output. It compensates for short-term load fluctuations and drives system frequency and tie-line flow toward their targets.	周波数|LFC	オリジナル例題	1
-sample_power_protection	denryoku_kanri	保護・絶縁	差動保護の基本原理と、保護区間外の事故との区別を説明せよ。	保護区間の両端の電流を、向きをそろえて比較する。区間内事故では電流の差が大きくなる。一方、区間外事故では理想的には流入電流と流出電流が等しく、その差は小さい。変流器誤差などを考慮して動作条件を設定する。	Explain the principle of differential protection and how it distinguishes an external fault.	Currents at both ends of a protected zone are compared using a consistent reference direction. An internal fault produces a substantial differential current. For an external fault, incoming and outgoing currents ideally balance, so the differential current is small. The operating threshold accounts for current-transformer errors.	保護|差動継電器	オリジナル例題	1
-sample_machine_transformer	kikai_seigyo	変圧器	変圧器の無負荷損と負荷損の違いを説明せよ。	無負荷損の主成分は鉄心のヒステリシス損と渦電流損で、電圧が一定なら負荷の変化による影響は小さい。負荷損の主成分は巻線の銅損で、電流の二乗にほぼ比例する。	Distinguish no-load loss from load loss in a transformer.	No-load loss mainly consists of core hysteresis and eddy-current losses; at constant voltage it changes little with load. Load loss is dominated by winding copper loss, which is approximately proportional to the square of current.	変圧器|損失	オリジナル例題	1
+id	subject	category	question_ja	answer_ja	answer_ja_short	question_en	answer_en	answer_en_short	tags	source	enabled
+sample_power_grounding	denryoku_kanri	接地方式	直接接地方式の目的と、地絡時の特徴を説明せよ。	直接接地方式では、変圧器の中性点を大地に直接接続する。地絡時の健全相の対地電圧上昇を抑えやすい一方、地絡電流は大きくなるため、保護装置による速やかな事故除去が必要である。	"- 中性点を大地へ直接接続する。
+- 地絡時の健全相の対地電圧上昇を抑える。
+- 地絡電流は大きくなるため、保護装置で速やかに事故を除去する。"	Explain the purpose of solid grounding and its behavior during a ground fault.	In solid grounding, the transformer neutral is connected directly to earth. This limits the rise in the healthy phases' phase-to-ground voltages during a ground fault. However, the ground-fault current can be large, so protective devices must clear the fault promptly.	"- Connect the transformer neutral directly to earth.
+- This limits the rise in healthy-phase voltage to ground during a fault.
+- Ground-fault current can be large, so protective devices must clear the fault promptly."	接地|地絡	オリジナル例題	1
+sample_power_reactor	denryoku_kanri	接地方式	消弧リアクトル接地方式の原理を説明せよ。	中性点をリアクトルを介して接地し、リアクトル電流で系統の対地静電容量による地絡電流を補償する。補償により地絡点の電流を小さくし、アークの消弧を助ける。	"- 中性点をリアクトルを介して接地する。
+- リアクトル電流で対地静電容量による地絡電流を補償する。
+- 地絡点電流が減り、アークの消弧を助ける。"	Explain the operating principle of Petersen-coil grounding.	A reactor connects the neutral to earth. Its inductive current compensates the ground-fault current caused by the system's phase-to-ground capacitance. Reducing the current at the fault point helps extinguish the arc.	"- Ground the neutral through a reactor (Petersen coil).
+- Its inductive current compensates the capacitive ground-fault current.
+- Lower fault-point current helps extinguish the arc."	接地|消弧リアクトル	オリジナル例題	1
+sample_power_lfc	denryoku_kanri	需給・周波数	負荷周波数制御（LFC）の役割を説明せよ。	負荷周波数制御は、需給不均衡に伴う周波数偏差や連系線潮流偏差を検出し、発電機出力を調整する。短周期の需要変動を吸収し、系統周波数と連系線潮流を目標値に近づける。	"- 需給不均衡による周波数・連系線潮流の偏差を検出する。
+- 発電機出力を調整して短周期の需要変動を吸収する。
+- 周波数と連系線潮流を目標値に近づける。"	Describe the role of load frequency control (LFC).	LFC detects frequency deviations and tie-line power-flow deviations caused by a generation-load imbalance, then adjusts generator output. It compensates for short-term load fluctuations and drives system frequency and tie-line flow toward their targets.	"- Detect frequency and tie-line power-flow deviations caused by imbalance.
+- Adjust generator output to compensate for short-term load changes.
+- Drive frequency and tie-line flow toward their targets."	周波数|LFC	オリジナル例題	1
+sample_power_protection	denryoku_kanri	保護・絶縁	差動保護の基本原理と、保護区間外の事故との区別を説明せよ。	保護区間の両端の電流を、向きをそろえて比較する。区間内事故では電流の差が大きくなる。一方、区間外事故では理想的には流入電流と流出電流が等しく、その差は小さい。変流器誤差などを考慮して動作条件を設定する。	"- 区間両端の電流を同じ基準方向で比較する。
+- 区間内事故では差電流が大きく、区間外事故では流入・流出がほぼ釣り合う。
+- 変流器誤差を考慮して動作条件を設定する。"	Explain the principle of differential protection and how it distinguishes an external fault.	Currents at both ends of a protected zone are compared using a consistent reference direction. An internal fault produces a substantial differential current. For an external fault, incoming and outgoing currents ideally balance, so the differential current is small. The operating threshold accounts for current-transformer errors.	"- Compare currents at both ends using a consistent reference direction.
+- Internal faults create substantial differential current; external faults ideally leave currents balanced.
+- Set the operating threshold to account for current-transformer errors."	保護|差動継電器	オリジナル例題	1
+sample_machine_transformer	kikai_seigyo	変圧器	変圧器の無負荷損と負荷損の違いを説明せよ。	無負荷損の主成分は鉄心のヒステリシス損と渦電流損で、電圧が一定なら負荷の変化による影響は小さい。負荷損の主成分は巻線の銅損で、電流の二乗にほぼ比例する。	"- 無負荷損の主成分は鉄心のヒステリシス損と渦電流損である。
+- 電圧が一定なら無負荷損は負荷によってあまり変わらない。
+- 負荷損の主成分は巻線の銅損で、電流の二乗にほぼ比例する。"	Distinguish no-load loss from load loss in a transformer.	No-load loss mainly consists of core hysteresis and eddy-current losses; at constant voltage it changes little with load. Load loss is dominated by winding copper loss, which is approximately proportional to the square of current.	"- No-load loss mainly comprises core hysteresis and eddy-current losses.
+- At constant voltage, no-load loss varies little with load.
+- Load loss is mainly winding copper loss and is approximately proportional to current squared."	変圧器|損失	オリジナル例題	1
 sample_machine_induction	kikai_seigyo	誘導機	誘導電動機の滑りと二次銅損の関係を説明せよ。	"滑りを \(s\)、二次入力を \(P_2\) とすると、二次銅損は \(P_{c2}=sP_2\) である。
-機械的出力へ変換される電力は、機械損を除く前の段階で \((1-s)P_2\) となる。"	Explain the relationship between slip and rotor copper loss in an induction motor.	"If slip is \(s\) and rotor input power is \(P_2\), rotor copper loss is \(P_{c2}=sP_2\).
-Before mechanical losses are subtracted, converted mechanical power is \((1-s)P_2\)."	誘導機|滑り	オリジナル例題	1
+機械的出力へ変換される電力は、機械損を除く前の段階で \((1-s)P_2\) となる。"	"- 滑り \(s\) は二次入力のうち銅損となる割合を表す。
+- 二次銅損は \(P_{c2}=sP_2\) である。
+- 機械損を差し引く前の変換電力は \((1-s)P_2\) である。"	Explain the relationship between slip and rotor copper loss in an induction motor.	"If slip is \(s\) and rotor input power is \(P_2\), rotor copper loss is \(P_{c2}=sP_2\).
+Before mechanical losses are subtracted, converted mechanical power is \((1-s)P_2\)."	"- Slip \(s\) gives the fraction of rotor input lost as rotor copper loss.
+- Rotor copper loss is \(P_{c2}=sP_2\).
+- Converted mechanical power before mechanical losses is \((1-s)P_2\)."	誘導機|滑り	オリジナル例題	1

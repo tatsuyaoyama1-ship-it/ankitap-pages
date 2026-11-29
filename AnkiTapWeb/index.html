@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>AnkiTap Web</title>
   <link rel="stylesheet" href="style.css?v=20261120-first-text">
-  <link rel="stylesheet" href="essay.css?v=1">
+  <link rel="stylesheet" href="essay.css?v=2">
   <script>
     window.MathJax = {
       tex: {
@@ -18,7 +18,7 @@
   </script>
   <script defer src="MathJax/tex-svg.js"></script>
   <script defer src="app.js?v=20261120-first-text-v2"></script>
-  <script defer src="essay.js?v=1"></script>
+  <script defer src="essay.js?v=2"></script>
 </head>
 <body>
   <main class="app-shell">
@@ -70,9 +70,13 @@
           <label>出題順<select id="essayOrder"><option value="registered">登録順</option><option value="random">ランダム</option></select></label>
           <label class="essay-check"><input id="essayFavoriteOnly" type="checkbox">お気に入りのみ</label>
         </div>
+        <div class="essay-setting-row">
+          <label>解答の表示<select id="essayAnswerStyle"><option value="short">要点のみ</option><option value="detail">詳細のみ</option><option value="step">段階表示</option></select></label>
+        </div>
         <div class="essay-auto-settings hidden" id="essayAutoSettings">
           <label>問題 <input id="essayQuestionSeconds" type="number" min="1" max="60" step="1" value="5"> 秒</label>
-          <label>解答 <input id="essayAnswerSeconds" type="number" min="1" max="60" step="1" value="5"> 秒</label>
+          <label>要点 <input id="essayShortSeconds" type="number" min="1" max="60" step="1" value="5"> 秒</label>
+          <label>詳細 <input id="essayDetailSeconds" type="number" min="1" max="60" step="1" value="10"> 秒</label>
           <label class="essay-check"><input id="essayRepeat" type="checkbox">繰り返す</label>
           <div class="essay-auto-actions">
             <button id="essayStart" type="button">開始</button>
@@ -86,13 +90,15 @@
       </div>
       <div class="essay-study-header">
         <strong id="essayCounter">0 / 0</strong>
+        <span class="essay-phase" id="essayPhase">問題表示中</span>
         <span id="essayCardMeta"></span>
         <button class="essay-favorite" id="essayFavorite" type="button" aria-label="お気に入りに登録" aria-pressed="false" title="お気に入り">☆</button>
       </div>
       <p class="essay-warning hidden" id="essayWarning" role="status"></p>
       <div class="essay-tap-area" id="essayTapArea" role="button" tabindex="0" aria-label="解答を表示または次の問題へ進む">
         <section class="essay-content"><h2>問題</h2><div class="essay-text math" id="essayQuestion"></div></section>
-        <section class="essay-content hidden" id="essayAnswerSection"><h2>解答</h2><div class="essay-text math" id="essayAnswer"></div></section>
+        <section class="essay-content hidden" id="essayShortSection"><h2>要点解答</h2><div class="essay-text math" id="essayShortAnswer"></div></section>
+        <section class="essay-content hidden" id="essayDetailSection"><h2>詳細解答</h2><div class="essay-text math" id="essayDetailAnswer"></div></section>
       </div>
       <nav class="nav-buttons essay-navigation">
         <button id="essayPrevious" type="button">前へ</button>
