@@ -2,9 +2,11 @@
   const DATA_URL = assetUrl("data/denken2_essay_cards.tsv");
   const SETTINGS_KEY = "ankitap.essay.settings.v1";
   const FAVORITES_KEY = "ankitap.essay.favorites.v1";
+  const BOOK_LABELS = { koredake_power_essay: "これだけ電力・管理 論説編" };
   const defaults = {
     mode: "manual", questionLang: "ja", answerLang: "ja",
-    subject: "", category: "", order: "registered", favoriteOnly: false,
+    subject: "", source: "", chapter: "", section: "", category: "",
+    order: "registered", favoriteOnly: false,
     answerStyle: "detail", questionSeconds: 5, shortSeconds: 5,
     detailSeconds: 10, repeat: false
   };
@@ -75,17 +77,89 @@
     return true;
   }
 
+  function sourceGroup(card) {
+    if (card.source_type === "reference_book") return card.book_id;
+    if (card.source_type === "past_exam" || /^(h\d+|r\d+)_/.test(card.source)) return "past_exam";
+    return "existing";
+  }
+
+  function matchesBookFilters(card) {
+    return (!study.settings.source || sourceGroup(card) === study.settings.source) &&
+      (!study.settings.chapter || card.book_chapter === study.settings.chapter) &&
+      (!study.settings.section || card.book_section === study.settings.section);
+  }
+
+  function populateBookFilters() {
+    const isBook = study.settings.source === "koredake_power_essay";
+    el.bookFilters.classList.toggle("hidden", !isBook);
+    if (!isBook) {
+      study.settings.chapter = "";
+      study.settings.section = "";
+    }
+    const bookCards = study.cards.filter(card => sourceGroup(card) === study.settings.source &&
+      (!study.settings.subject || card.subject === study.settings.subject));
+    const chapters = [...new Set(bookCards.map(card => card.book_chapter).filter(Boolean))].sort((a, b) => Number(a) - Number(b));
+    if (!chapters.includes(study.settings.chapter)) study.settings.chapter = "";
+    el.chapter.replaceChildren(new Option("すべて", ""), ...chapters.map(value => new Option(`第${value}章`, value)));
+    el.chapter.value = study.settings.chapter;
+    const sections = [...new Map(bookCards.filter(card => !study.settings.chapter || card.book_chapter === study.settings.chapter)
+      .map(card => [card.book_section, card.book_section_title])).entries()];
+    sections.sort((a, b) => Number(a[0].split("-")[1]) - Number(b[0].split("-")[1]));
+    if (!sections.some(([value]) => value === study.settings.section)) study.settings.section = "";
+    el.section.replaceChildren(new Option("すべて", ""), ...sections.map(([value, title]) => new Option(`${value} ${title}`, value)));
+    el.section.value = study.settings.section;
+  }
+
   function populateCategories() {
-    const categories = [...new Set(study.cards.filter(card => !study.settings.subject || card.subject === study.settings.subject).map(card => card.category))].sort((a, b) => a.localeCompare(b, "ja"));
+    const categories = [...new Set(study.cards.filter(card =>
+      (!study.settings.subject || card.subject === study.settings.subject) && matchesBookFilters(card)
+    ).map(card => card.category))].sort((a, b) => a.localeCompare(b, "ja"));
     el.category.replaceChildren(new Option("すべて", ""), ...categories.map(value => new Option(value, value)));
     if (!categories.includes(study.settings.category)) study.settings.category = "";
     el.category.value = study.settings.category;
+  }
+
+  function bookPosition(card) {
+    if (card.source_type !== "reference_book") return [1, 0, 0, 0, 0];
+    const sectionNumber = Number((card.book_section || "").split("-")[1]);
+    return [0, Number(card.book_chapter), sectionNumber, Number(card.section_order), Number(card.book_order)]
+      .map(value => Number.isFinite(value) ? value : Number.MAX_SAFE_INTEGER);
+  }
+
+  function cardMeta(card) {
+    if (card.source_type === "reference_book") {
+      return `${BOOK_LABELS[card.book_id] || card.book_id} · ${card.book_section} ${card.book_section_title}`;
+    }
+    return card.source || "既存の暗記カード";
+  }
+
+  function renderCardList() {
+    const items = document.createDocumentFragment();
+    study.queue.forEach((card, index) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "essay-list-item";
+      const question = document.createElement("span");
+      question.textContent = `${index + 1}. ${card.question_ja}`;
+      const source = document.createElement("small");
+      source.textContent = cardMeta(card);
+      button.append(question, source);
+      button.addEventListener("click", () => {
+        stop();
+        study.index = index;
+        el.listDetails.open = false;
+        render();
+      });
+      items.append(button);
+    });
+    el.cardList.replaceChildren(items);
   }
 
   function rebuildQueue() {
     const oldId = current()?.id;
     study.queue = study.cards.filter(card =>
       (!study.settings.subject || card.subject === study.settings.subject) &&
+      matchesBookFilters(card) &&
       (!study.settings.category || card.category === study.settings.category) &&
       (!study.settings.favoriteOnly || study.favorites.has(card.id))
     );
@@ -94,8 +168,18 @@
         const j = Math.floor(Math.random() * (i + 1));
         [study.queue[i], study.queue[j]] = [study.queue[j], study.queue[i]];
       }
+    } else if (study.settings.order === "book") {
+      study.queue.sort((a, b) => {
+        const left = bookPosition(a);
+        const right = bookPosition(b);
+        for (let i = 0; i < left.length; i += 1) {
+          if (left[i] !== right[i]) return left[i] - right[i];
+        }
+        return 0;
+      });
     }
     study.index = Math.max(0, study.queue.findIndex(card => card.id === oldId));
+    renderCardList();
     render();
   }
 
@@ -170,7 +254,7 @@
     el.favorite.textContent = card && study.favorites.has(card.id) ? "★" : "☆";
     el.favorite.setAttribute("aria-pressed", String(Boolean(card && study.favorites.has(card.id))));
     el.favorite.setAttribute("aria-label", card && study.favorites.has(card.id) ? "お気に入りを解除" : "お気に入りに登録");
-    el.meta.textContent = card ? `${subjectLabels[card.subject] || card.subject} · ${card.category}${card.source ? ` · ${card.source}` : ""}` : "";
+    el.meta.textContent = card ? `${subjectLabels[card.subject] || card.subject} · ${card.category} · ${cardMeta(card)}` : "";
     study.message = "";
     if (card) {
       renderText(el.question, localized(card, "question", study.settings.questionLang));
@@ -308,9 +392,20 @@
         study.phases.set(current().id, visible === "detail" && value === "step" ? "detail" : firstAnswerPhase());
       }
     }
-    if (["subject", "category", "order", "favoriteOnly"].includes(key)) {
+    if (["subject", "source", "chapter", "section", "category", "order", "favoriteOnly"].includes(key)) {
       stop();
-      if (key === "subject") populateCategories();
+      if (key === "source") {
+        study.settings.chapter = "";
+        study.settings.section = "";
+        if (value === "koredake_power_essay") study.settings.order = "book";
+        else if (study.settings.order === "book") study.settings.order = "registered";
+        el.order.value = study.settings.order;
+      }
+      if (key === "chapter") study.settings.section = "";
+      if (["subject", "source", "chapter", "section"].includes(key)) {
+        populateBookFilters();
+        populateCategories();
+      }
       rebuildQueue();
     } else if ((key.endsWith("Seconds") || key === "answerStyle") && study.running) {
       study.remainingMs = duration();
@@ -344,7 +439,17 @@
       const text = await fetchTextFromUrls([DATA_URL], "denken2_essay_cards.tsv");
       if (loadId !== study.loadId || !study.active) return;
       study.cards = parseCards(text);
+      let favoritesChanged = false;
+      for (const card of study.cards) {
+        for (const oldId of (card.replaces_ids || "").split("|").filter(Boolean)) {
+          if (!study.favorites.delete(oldId)) continue;
+          study.favorites.add(card.id);
+          favoritesChanged = true;
+        }
+      }
+      if (favoritesChanged) saveFavorites();
       study.phases.clear();
+      populateBookFilters();
       populateCategories();
       rebuildQueue();
     } catch (error) {
@@ -366,7 +471,9 @@
       view: "essayView", question: "essayQuestion", shortAnswer: "essayShortAnswer",
       detailAnswer: "essayDetailAnswer", shortSection: "essayShortSection", detailSection: "essayDetailSection",
       tapArea: "essayTapArea", counter: "essayCounter", phase: "essayPhase", meta: "essayCardMeta", warning: "essayWarning",
-      favorite: "essayFavorite", category: "essayCategory", previous: "essayPrevious", next: "essayNext",
+      favorite: "essayFavorite", source: "essaySource", chapter: "essayChapter", section: "essaySection",
+      bookFilters: "essayBookFilters", cardList: "essayCardList", listDetails: "essayCardListDetails",
+      category: "essayCategory", order: "essayOrder", previous: "essayPrevious", next: "essayNext",
       autoSettings: "essayAutoSettings", start: "essayStart", pause: "essayPause", resume: "essayResume",
       stop: "essayStop", skip: "essaySkip", countdown: "essayCountdown"
     })) el[name] = document.getElementById(id);
@@ -380,6 +487,7 @@
     study.favorites = new Set(Array.isArray(favoriteValues) ? favoriteValues.filter(value => typeof value === "string") : []);
     for (const [id, key] of Object.entries({
       essayQuestionLang: "questionLang", essayAnswerLang: "answerLang", essaySubject: "subject",
+      essaySource: "source", essayChapter: "chapter", essaySection: "section",
       essayCategory: "category", essayOrder: "order", essayFavoriteOnly: "favoriteOnly",
       essayAnswerStyle: "answerStyle", essayQuestionSeconds: "questionSeconds",
       essayShortSeconds: "shortSeconds", essayDetailSeconds: "detailSeconds", essayRepeat: "repeat"
