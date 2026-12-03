@@ -104,7 +104,11 @@
     el.chapter.value = study.settings.chapter;
     const sections = [...new Map(bookCards.filter(card => !study.settings.chapter || card.book_chapter === study.settings.chapter)
       .map(card => [card.book_section, card.book_section_title])).entries()];
-    sections.sort((a, b) => Number(a[0].split("-")[1]) - Number(b[0].split("-")[1]));
+    sections.sort((a, b) => {
+      const [aChapter, aSection] = a[0].split("-").map(Number);
+      const [bChapter, bSection] = b[0].split("-").map(Number);
+      return aChapter - bChapter || aSection - bSection;
+    });
     if (!sections.some(([value]) => value === study.settings.section)) study.settings.section = "";
     el.section.replaceChildren(new Option("すべて", ""), ...sections.map(([value, title]) => new Option(`${value} ${title}`, value)));
     el.section.value = study.settings.section;
