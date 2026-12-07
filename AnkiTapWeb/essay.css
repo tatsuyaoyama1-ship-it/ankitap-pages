@@ -4,6 +4,73 @@
   gap: 12px;
 }
 
+.essay-view-mode {
+  display: flex;
+  gap: 4px;
+  width: fit-content;
+  padding: 3px;
+  border: 1px solid #aebac5;
+  border-radius: 6px;
+  background: #fff;
+}
+
+.essay-view-mode button {
+  min-height: 40px;
+  padding: 7px 13px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: #425466;
+  font: inherit;
+  cursor: pointer;
+}
+
+.essay-view-mode button[aria-pressed="true"] {
+  background: #176b58;
+  color: #fff;
+}
+
+.essay-audio-mode .essay-visual-setting,
+.essay-audio-mode .essay-auto-settings,
+.essay-audio-mode > .essay-card-list,
+.essay-audio-mode > .essay-study-header,
+.essay-audio-mode > .essay-warning,
+.essay-audio-mode > .essay-tap-area,
+.essay-audio-mode > .essay-navigation { display: none !important; }
+
+.essay-audio { display: grid; gap: 12px; min-width: 0; }
+.essay-audio.hidden { display: none; }
+.essay-audio-top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.essay-audio-top strong { font-variant-numeric: tabular-nums; }
+#essayAudioStatus { color: #176b58; font-weight: 700; }
+#essayAudioCountdown { color: #425466; font-variant-numeric: tabular-nums; }
+#essayAudioProgress { width: 100%; height: 7px; accent-color: #176b58; }
+.essay-audio-meta { margin: 0; color: #526679; font-size: 13px; overflow-wrap: anywhere; }
+.essay-audio-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.essay-audio-actions button {
+  min-height: 44px;
+  padding: 7px 11px;
+  border: 1px solid #9faeb9;
+  border-radius: 6px;
+  background: #f4f8fa;
+  color: #20394d;
+  font: inherit;
+  cursor: pointer;
+}
+.essay-audio-actions #essayAudioPlay { background: #176b58; border-color: #176b58; color: #fff; }
+.essay-audio-actions button:disabled { opacity: 0.45; cursor: default; }
+#essayAudioFavorite { color: #bc6806; font-size: 22px; min-width: 44px; }
+.essay-audio-settings { border-top: 1px solid #dbe3e9; padding-top: 8px; }
+.essay-audio-settings summary { cursor: pointer; color: #425466; font-weight: 700; }
+.essay-audio-fields { display: flex; flex-wrap: wrap; gap: 12px; padding: 12px 0 2px; }
+.essay-audio-fields label { display: grid; gap: 4px; min-width: 118px; font-size: 13px; color: #425466; font-weight: 700; }
+.essay-audio-fields input:not([type="checkbox"]), .essay-audio-fields select {
+  min-height: 40px; max-width: 230px; min-width: 0; padding: 5px 7px;
+  border: 1px solid #aebac5; border-radius: 6px; background: #fff; color: #17202a; font: inherit;
+}
+.essay-audio-fields input[type="number"] { width: 75px; }
+.essay-audio-fields .essay-check { display: flex; align-items: center; }
+
 .essay-settings {
   display: grid;
   gap: 10px;
@@ -280,11 +347,14 @@
   .essay-setting-row select { width: 100%; }
   .essay-content { padding: 12px; }
   .essay-text { font-size: 17px; }
+  .essay-audio-actions button { flex: 1 1 44%; }
+  .essay-audio-fields label { flex: 1 1 130px; }
 }
 
 @media (prefers-color-scheme: dark) {
   .essay-settings,
-  .essay-content {
+  .essay-content,
+  .essay-view-mode {
     background: #182233;
     border-color: rgba(226, 232, 240, 0.18);
   }
@@ -299,8 +369,11 @@
 
   .essay-setting-row select,
   .essay-auto-settings input[type="number"],
+  .essay-audio-fields input:not([type="checkbox"]),
+  .essay-audio-fields select,
   .essay-favorite,
   .essay-auto-actions button,
+  .essay-audio-actions button,
   .essay-navigation button {
     background: #253247;
     border-color: #526275;
@@ -320,10 +393,14 @@
   .essay-content h2 { color: #8bd7bf; }
   #essayDetailSection h2 { color: #9ac7ed; }
   #essayCountdown { color: #8bd7bf; }
+  #essayAudioStatus { color: #8bd7bf; }
+  .essay-audio-meta, .essay-audio-settings summary, .essay-audio-fields label { color: #b8c7d5; }
+  .essay-view-mode button[aria-pressed="false"] { color: #e6edf3; }
   .essay-warning { background: #39291d; color: #ffcf9a; }
 }
 
 @media print {
-  .essay-settings, .essay-card-list, .essay-study-header, .essay-navigation { display: none !important; }
+  .essay-settings, .essay-card-list, .essay-study-header, .essay-navigation,
+  .essay-view-mode, .essay-audio-actions, .essay-audio-settings { display: none !important; }
   .essay-text { max-height: none; overflow: visible; }
 }

@@ -11,6 +11,7 @@
     detailSeconds: 10, repeat: false
   };
   const el = {};
+  let audioController = null;
   const study = {
     cards: [], queue: [], index: 0, phases: new Map(), favorites: new Set(),
     settings: { ...defaults }, active: false, running: false, paused: false,
@@ -159,7 +160,7 @@
     el.cardList.replaceChildren(items);
   }
 
-  function rebuildQueue() {
+  function rebuildQueue(syncAudio = true) {
     const oldId = current()?.id;
     study.queue = study.cards.filter(card =>
       (!study.settings.subject || card.subject === study.settings.subject) &&
@@ -185,6 +186,34 @@
     study.index = Math.max(0, study.queue.findIndex(card => card.id === oldId));
     renderCardList();
     render();
+    if (syncAudio) audioController?.setQueue(study.queue);
+  }
+
+  function toggleFavorite(id) {
+    if (study.favorites.has(id)) study.favorites.delete(id);
+    else study.favorites.add(id);
+    saveFavorites();
+    if (study.settings.favoriteOnly) { stop(); rebuildQueue(); }
+    else { render(); audioController?.render(); }
+  }
+
+  async function refreshCards() {
+    const text = await fetchTextFromUrls([DATA_URL], "denken2_essay_cards.tsv");
+    if (!study.active) throw new Error("学習画面を閉じました。");
+    study.cards = parseCards(text);
+    let favoritesChanged = false;
+    for (const card of study.cards) {
+      for (const oldId of (card.replaces_ids || "").split("|").filter(Boolean)) {
+        if (!study.favorites.delete(oldId)) continue;
+        study.favorites.add(card.id);
+        favoritesChanged = true;
+      }
+    }
+    if (favoritesChanged) saveFavorites();
+    populateBookFilters();
+    populateCategories();
+    rebuildQueue(false);
+    return study.queue;
   }
 
   function renderText(target, value) {
@@ -421,6 +450,7 @@
 
   async function enter() {
     stop();
+    audioController?.leave();
     const loadId = ++study.loadId;
     study.active = true;
     study.cards = [];
@@ -467,6 +497,7 @@
     ++study.loadId;
     study.active = false;
     stop();
+    audioController?.leave();
     el.view.classList.add("hidden");
   }
 
@@ -525,15 +556,20 @@
     el.favorite.addEventListener("click", () => {
       const card = current();
       if (!card) return;
-      if (study.favorites.has(card.id)) study.favorites.delete(card.id);
-      else study.favorites.add(card.id);
-      saveFavorites();
-      if (study.settings.favoriteOnly) { stop(); rebuildQueue(); }
-      else render();
+      toggleFavorite(card.id);
     });
     document.addEventListener("visibilitychange", () => {
       if (document.hidden) pause();
       else renderTimerControls();
+    });
+    audioController = window.createEssayAudioController({
+      queue: () => study.queue,
+      scope: () => ({ subject: study.settings.subject, source: study.settings.source,
+        chapter: study.settings.chapter, section: study.settings.section,
+        category: study.settings.category, favoriteOnly: study.settings.favoriteOnly,
+        order: study.settings.order }),
+      meta: cardMeta, renderText, refreshCards,
+      isFavorite: id => study.favorites.has(id), toggleFavorite
     });
     window.essayModeController = { leave };
   });
